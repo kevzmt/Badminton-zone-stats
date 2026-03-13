@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EPS Badminton - Match Horizontal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            touch-action: manipulation;
+            user-select: none;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Conteneur principal en Flex pour maximiser l'espace */
+        .app-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 10px;
+        }
+
+        /* Layout Horizontal du terrain */
+        .court-container {
+            display: grid;
+            grid-template-columns: 1fr 6px 1fr; /* Deux moitiés séparées par le filet */
+            flex-grow: 1;
+            background-color: #16a34a;
+            border: 4px solid #000;
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .half-court {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr; /* Arrière, Centre, Avant */
+        }
+
+        .zone-col {
+            display: grid;
+            grid-template-rows: 1fr 1fr; /* Haut et Bas (Gauche/Droite selon le point de vue) */
+        }
+
+        .zone {
+            border: 1px solid rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s ease;
+            position: relative;
+        }
+
+        .zone:active {
+            background-color: rgba(255, 255, 255, 0.4);
+            transform: scale(0.98);
+        }
+
+        .net {
+            background: #000;
+            z-index: 20;
+            height: 100%;
+        }
+
+        .value-badge {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            min-width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-card {
+            box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+            border: 2px solid black;
+            min-width: 150px;
+        }
+
+        .zone-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        
+        <!-- Header Scores & Contrôles -->
+        <div class="flex justify-between items-center mb-2 gap-4">
+            <!-- Joueur A (Gauche) -->
+            <div class="flex items-center gap-3 bg-blue-600 text-white p-2 score-card flex-1">
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-bold uppercase">Joueur A</span>
+                    <span class="text-3xl font-black leading-none" id="scoreA">0</span>
+                </div>
+                <button onclick="markFault('A')" class="ml-auto bg-white/20 hover:bg-white/30 px-3 py-2 rounded text-[10px] font-bold border border-white/50 uppercase leading-tight">
+                    Faute Adv.<br>+1 pt
+                </button>
+            </div>
+
+            <!-- Boutons Système -->
+            <div class="flex flex-col gap-1">
+                <button onclick="undoLast()" class="bg-gray-800 text-white px-4 py-1 text-[10px] font-bold border-2 border-black flex items-center gap-1">
+                    ANNULER
+                </button>
+                <button onclick="resetGame()" class="bg-white text-black px-4 py-1 text-[10px] font-bold border-2 border-black">
+                    RESET
+                </button>
+            </div>
+
+            <!-- Joueur B (Droite) -->
+            <div class="flex items-center gap-3 bg-red-600 text-white p-2 score-card flex-1 text-right">
+                <button onclick="markFault('B')" class="mr-auto bg-white/20 hover:bg-white/30 px-3 py-2 rounded text-[10px] font-bold border border-white/50 uppercase leading-tight">
+                    Faute Adv.<br>+1 pt
+                </button>
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-bold uppercase">Joueur B</span>
+                    <span class="text-3xl font-black leading-none" id="scoreB">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Terrain de Match Horizontal -->
+        <div class="court-container shadow-2xl">
+            
+            <!-- Moitié Terrain JOUEUR A (Côté Gauche) -->
+            <!-- Note : On clique ici pour donner des points au JOUEUR B -->
+            <div class="half-court" id="courtA">
+                <!-- Arrière -->
+                <div class="zone-col">
+                    <div onclick="markZone('A', 'arriereG')" class="zone bg-green-800 border-l-0">
+                        <span class="zone-label">Fond G</span>
+                        <span id="val-A-arriereG" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('A', 'arriereD')" class="zone bg-green-800 border-l-0">
+                        <span class="zone-label">Fond D</span>
+                        <span id="val-A-arriereD" class="value-badge">5</span>
+                    </div>
+                </div>
+                <!-- Milieu -->
+                <div class="zone-col">
+                    <div onclick="markZone('A', 'centreG')" class="zone bg-green-700">
+                        <span id="val-A-centreG" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('A', 'centreD')" class="zone bg-green-700">
+                        <span id="val-A-centreD" class="value-badge">5</span>
+                    </div>
+                </div>
+                <!-- Avant -->
+                <div class="zone-col">
+                    <div onclick="markZone('A', 'avantG')" class="zone bg-green-600">
+                        <span id="val-A-avantG" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('A', 'avantD')" class="zone bg-green-600">
+                        <span id="val-A-avantD" class="value-badge">5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filet (Vertical) -->
+            <div class="net"></div>
+
+            <!-- Moitié Terrain JOUEUR B (Côté Droit) -->
+            <!-- Note : On clique ici pour donner des points au JOUEUR A -->
+            <div class="half-court" id="courtB">
+                <!-- Avant -->
+                <div class="zone-col">
+                    <div onclick="markZone('B', 'avantD')" class="zone bg-green-600">
+                        <span id="val-B-avantD" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('B', 'avantG')" class="zone bg-green-600">
+                        <span id="val-B-avantG" class="value-badge">5</span>
+                    </div>
+                </div>
+                <!-- Milieu -->
+                <div class="zone-col">
+                    <div onclick="markZone('B', 'centreD')" class="zone bg-green-700">
+                        <span id="val-B-centreD" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('B', 'centreG')" class="zone bg-green-700">
+                        <span id="val-B-centreG" class="value-badge">5</span>
+                    </div>
+                </div>
+                <!-- Arrière -->
+                <div class="zone-col">
+                    <div onclick="markZone('B', 'arriereD')" class="zone bg-green-800 border-r-0">
+                        <span class="zone-label">Fond D</span>
+                        <span id="val-B-arriereD" class="value-badge">5</span>
+                    </div>
+                    <div onclick="markZone('B', 'arriereG')" class="zone bg-green-800 border-r-0">
+                        <span class="zone-label">Fond G</span>
+                        <span id="val-B-arriereG" class="value-badge">5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overlay Texte Filet -->
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-10">
+                <div class="text-black font-black text-6xl uppercase tracking-[2em]">FILET</div>
+            </div>
+        </div>
+
+        <!-- Log Info -->
+        <div id="log" class="text-center text-[10px] font-bold text-gray-500 bg-white border border-black p-1">
+            CLIQUEZ SUR LA ZONE OÙ LE VOLANT TOMBE
+        </div>
+
+    </div>
+
+    <script>
+        let state = {
+            scores: { A: 0, B: 0 },
+            zonesCount: {
+                A: { avantG: 0, avantD: 0, centreG: 0, centreD: 0, arriereG: 0, arriereD: 0 },
+                B: { avantG: 0, avantD: 0, centreG: 0, centreD: 0, arriereG: 0, arriereD: 0 }
+            },
+            history: []
+        };
+
+        function getPointsForCount(count) {
+            if (count === 0) return 5;
+            if (count === 1) return 3;
+            return 1;
+        }
+
+        function markZone(courtSide, zoneId) {
+            // Logique : si le volant tombe chez B, c'est A qui a marqué.
+            const scorer = (courtSide === 'B') ? 'A' : 'B';
+            
+            const count = state.zonesCount[scorer][zoneId];
+            const points = getPointsForCount(count);
+            
+            state.history.push({
+                type: 'zone',
+                scorer: scorer,
+                zone: zoneId,
+                points: points
+            });
+
+            state.scores[scorer] += points;
+            state.zonesCount[scorer][zoneId]++;
+            
+            updateLog(`Joueur ${scorer} marque ${points} pts en zone ${zoneId}`);
+            updateUI();
+        }
+
+        function markFault(scorer) {
+            state.history.push({ type: 'fault', scorer: scorer, points: 1 });
+            state.scores[scorer] += 1;
+            updateLog(`Point de faute pour Joueur ${scorer}`);
+            updateUI();
+        }
+
+        function undoLast() {
+            if (state.history.length === 0) return;
+            const last = state.history.pop();
+            state.scores[last.scorer] -= last.points;
+            if (last.type === 'zone') {
+                state.zonesCount[last.scorer][last.zone]--;
+            }
+            updateLog(`Action annulée`);
+            updateUI();
+        }
+
+        function resetGame() {
+            if(confirm("Réinitialiser le match ?")) {
+                state = {
+                    scores: { A: 0, B: 0 },
+                    zonesCount: {
+                        A: { avantG: 0, avantD: 0, centreG: 0, centreD: 0, arriereG: 0, arriereD: 0 },
+                        B: { avantG: 0, avantD: 0, centreG: 0, centreD: 0, arriereG: 0, arriereD: 0 }
+                    },
+                    history: []
+                };
+                updateLog("Match réinitialisé");
+                updateUI();
+            }
+        }
+
+        function updateLog(msg) {
+            document.getElementById('log').innerText = msg.toUpperCase();
+        }
+
+        function updateUI() {
+            document.getElementById('scoreA').innerText = state.scores.A;
+            document.getElementById('scoreB').innerText = state.scores.B;
+            
+            const players = ['A', 'B'];
+            const zones = ['avantG', 'avantD', 'centreG', 'centreD', 'arriereG', 'arriereD'];
+
+            players.forEach(p => {
+                zones.forEach(z => {
+                    const count = state.zonesCount[p][z];
+                    const pts = getPointsForCount(count);
+                    const badge = document.getElementById(`val-${p}-${z}`);
+                    if (badge) {
+                        badge.innerText = pts;
+                        if (pts === 5) badge.className = "value-badge bg-black";
+                        else if (pts === 3) badge.className = "value-badge bg-orange-600";
+                        else badge.className = "value-badge bg-gray-500";
+                    }
+                });
+            });
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
